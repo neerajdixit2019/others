@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NBFC STPL Underwriting Engine v4.0</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#f2f1ec;--surface:#fff;--s2:#f7f6f2;--s3:#eeecea;--border:#e0ded6;--border2:#c8c5bc;--text:#18170f;--t2:#55524a;--t3:#96928c;--accent:#1a3d6b;--accent2:#2758a0;--al:#e6edf6;--green:#175f34;--gbg:#e6f3ec;--amber:#7a4f00;--abg:#fdf0d8;--red:#7d1c1c;--rbg:#fce8e8;--blue:#1a3d6b;--blbg:#e6edf6;--teal:#0d5248;--tbg:#e3f2ef;--purple:#4a2d8a;--pbg:#f0eafa;--r:6px;--r2:10px;--sh:0 1px 4px rgba(0,0,0,0.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+.sidebar{width:228px;flex-shrink:0;background:var(--accent);display:flex;flex-direction:column}
+.sb-brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.sb-brand .tag{font-size:9px;letter-spacing:0.12em;color:rgba(255,255,255,0.45);text-transform:uppercase;margin-bottom:3px}
+.sb-brand .name{font-size:15px;font-weight:600;color:#fff;line-height:1.3}
+.sb-brand .ver{font-size:10px;color:rgba(255,255,255,0.35);margin-top:2px}
+.nav{flex:1;padding:10px 8px;overflow-y:auto}
+.nav::-webkit-scrollbar{width:3px}.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15)}
+.ns{font-size:9px;letter-spacing:0.11em;text-transform:uppercase;color:rgba(255,255,255,0.3);padding:10px 8px 5px}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);cursor:pointer;color:rgba(255,255,255,0.6);font-size:12.5px;transition:all 0.12s;margin-bottom:1px}
+.ni:hover{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.9)}
+.ni.active{background:rgba(255,255,255,0.14);color:#fff;font-weight:500}
+.ni svg{width:16px;height:16px;opacity:0.75;flex-shrink:0}
+.ni .nb{margin-left:auto;font-size:9px;background:rgba(255,255,255,0.18);padding:1px 6px;border-radius:10px;color:rgba(255,255,255,0.75)}
+.ni .nb.done{background:rgba(80,200,120,0.25);color:#90e8a8}
+.sb-foot{padding:10px 8px 14px;border-top:1px solid rgba(255,255,255,0.08);font-size:9px;color:rgba(255,255,255,0.3);text-align:center;line-height:1.7}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:11px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.tb-left .title{font-size:14.5px;font-weight:600}.tb-left .sub{font-size:11px;color:var(--t3);margin-top:1px}
+.tb-right{display:flex;gap:7px;align-items:center}
+.btn{padding:6px 13px;border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--t2);transition:all 0.12s;font-family:inherit}
+.btn:hover{background:var(--s2)}.btn-p{background:var(--accent);color:#fff;border-color:var(--accent)}.btn-p:hover{background:var(--accent2)}
+.btn-run{background:#175f34;color:#fff;border-color:#175f34;font-size:12.5px}.btn-run:hover{background:#1a7040}
+.content{flex:1;overflow-y:auto;padding:18px 22px 40px}
+.content::-webkit-scrollbar{width:4px}.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.page{display:none}.page.active{display:block}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px 18px;margin-bottom:12px;box-shadow:var(--sh)}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.ci{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.ci-b{background:var(--blbg);color:var(--blue)}.ci-g{background:var(--gbg);color:var(--green)}
+.ci-a{background:var(--abg);color:var(--amber)}.ci-r{background:var(--rbg);color:var(--red)}
+.ci-t{background:var(--tbg);color:var(--teal)}.ci-p{background:var(--pbg);color:var(--purple)}
+.ct{font-size:13px;font-weight:600}.cs{font-size:11px;color:var(--t3)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{font-size:11px;font-weight:500;color:var(--t2)}.f label .r{color:var(--red)}
+.iw{position:relative}.ip{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--t3);pointer-events:none;font-family:'DM Mono',monospace}
+.is{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--t3);pointer-events:none}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:var(--r);font-size:12.5px;font-family:inherit;color:var(--text);background:var(--surface);outline:none;transition:border-color 0.12s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(39,88,160,0.1)}
+input.p{padding-left:22px}input.s{padding-right:32px}
+.rg{display:flex;gap:5px;flex-wrap:wrap}
+.rb{font-size:11.5px;padding:4px 10px;border:1px solid var(--border);border-radius:20px;cursor:pointer;color:var(--t2);background:var(--surface);transition:all 0.12s;user-select:none}
+.rb:hover{border-color:var(--border2)}.rb.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip{font-size:11px;padding:3px 9px;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--t2);background:var(--s2);transition:all 0.12s;user-select:none}
+.chip.on{background:var(--gbg);border-color:#70b888;color:var(--green)}
+.chip.bad{background:var(--rbg);border-color:#e09090;color:var(--red)}
+.div{height:1px;background:var(--border);margin:12px 0}
+.sh{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--t3);margin-bottom:8px;margin-top:4px}
+.hint{font-size:10px;color:var(--t3);margin-top:2px;line-height:1.5}
+.notice{font-size:11px;color:var(--t2);background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;line-height:1.6}
+
+/* Psychometric */
+.pq-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:18px;margin-bottom:10px;box-shadow:var(--sh);transition:border-color 0.15s}
+.pq-card.answered{border-left:3px solid var(--accent2)}
+.pq-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.pq-num{width:24px;height:24px;border-radius:50%;background:var(--al);color:var(--accent);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pq-cat{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;padding:2px 7px;border-radius:3px;margin-bottom:4px}
+.pq-cat.c1{background:var(--blbg);color:var(--blue)}
+.pq-cat.c2{background:var(--gbg);color:var(--green)}
+.pq-cat.c3{background:var(--abg);color:var(--amber)}
+.pq-cat.c4{background:var(--pbg);color:var(--purple)}
+.pq-cat.c5{background:var(--tbg);color:var(--teal)}
+.pq-q{font-size:13px;color:var(--text);line-height:1.5}
+.pq-opts{display:flex;flex-direction:column;gap:6px}
+.pq-opt{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all 0.12s;font-size:12.5px;color:var(--t2)}
+.pq-opt:hover{background:var(--s2);border-color:var(--border2)}
+.pq-opt.sel{background:var(--al);border-color:var(--accent2);color:var(--accent);font-weight:500}
+.pq-opt .radio{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;transition:all 0.12s}
+.pq-opt.sel .radio{border-color:var(--accent2);background:var(--accent2)}
+.scale-opts{display:flex;gap:6px}
+.scale-opt{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all 0.12s;font-size:11px;color:var(--t2)}
+.scale-opt:hover{background:var(--s2)}.scale-opt.sel{background:var(--al);border-color:var(--accent2);color:var(--accent);font-weight:600}
+.pq-progress{display:flex;gap:3px;margin-bottom:14px;flex-wrap:wrap}
+.pp{width:18px;height:4px;border-radius:2px;background:var(--border);transition:background 0.2s}
+.pp.done{background:var(--accent2)}
+
+/* Intent */
+.intent-signal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:8px;box-shadow:var(--sh)}
+.is-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.is-tag{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;padding:2px 7px;border-radius:3px}
+.tag-high{background:var(--rbg);color:var(--red)}.tag-med{background:var(--abg);color:var(--amber)}.tag-low{background:var(--gbg);color:var(--green)}
+.is-title{font-size:13px;font-weight:500;color:var(--text)}
+.is-weight{margin-left:auto;font-size:10px;color:var(--t3)}
+
+/* Results */
+.score-hero{border-radius:var(--r2);padding:20px 22px;margin-bottom:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
+.sh-approve{background:#175f34}.sh-cond{background:#1a5c38}.sh-refer{background:#7a4f00}.sh-senior{background:#6a3800}.sh-decline{background:#7d1c1c}
+.sh-left .rc{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.55);margin-bottom:3px;font-weight:600}
+.sh-left .dl{font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;line-height:1.2}
+.sh-left .ds{font-size:12px;color:rgba(255,255,255,0.72)}
+.sh-center{text-align:center}
+.sc-ring{width:88px;height:88px;border-radius:50%;border:2.5px solid rgba(255,255,255,0.25);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 6px}
+.sc-num{font-size:28px;font-weight:700;font-family:'DM Mono',monospace;color:#fff;line-height:1}
+.sc-den{font-size:11px;color:rgba(255,255,255,0.55)}
+.sc-label{font-size:10px;color:rgba(255,255,255,0.5)}
+.sh-right{display:flex;flex-direction:column;gap:6px}
+.mini-score{background:rgba(255,255,255,0.12);border-radius:var(--r);padding:7px 10px}
+.ms-label{font-size:9px;text-transform:uppercase;letter-spacing:0.07em;color:rgba(255,255,255,0.5);margin-bottom:2px}
+.ms-row{display:flex;align-items:center;gap:6px}
+.ms-val{font-size:15px;font-weight:600;font-family:'DM Mono',monospace;color:#fff}
+.ms-bar{flex:1;height:4px;background:rgba(255,255,255,0.2);border-radius:2px;overflow:hidden}
+.ms-fill{height:100%;border-radius:2px;background:rgba(255,255,255,0.7)}
+
+.rg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.rc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;box-shadow:var(--sh)}
+.rc-t{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--t3);margin-bottom:10px}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)}
+.mrow:last-child{border:none}.mk{font-size:12px;color:var(--t2)}.mv{font-size:12.5px;font-weight:600;font-family:'DM Mono',monospace}
+.mv.g{color:var(--green)}.mv.a{color:var(--amber)}.mv.r{color:var(--red)}
+.sp{margin-bottom:8px}
+.sp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.sp-name{font-size:12px;color:var(--text)}.sp-pts{font-size:12px;font-weight:600;font-family:'DM Mono',monospace}
+.sp-pts.hi{color:var(--green)}.sp-pts.mid{color:var(--amber)}.sp-pts.lo{color:var(--red)}
+.bt{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.bf{height:100%;border-radius:3px;transition:width 0.5s ease}
+.bf-b{background:var(--accent2)}.bf-g{background:#2a9e5e}.bf-t{background:#1a8870}.bf-a{background:#d09020}.bf-r{background:#d04040}.bf-p{background:#7050b8}.bf-o{background:#e07030}
+
+.condl{display:flex;flex-direction:column}
+.cond{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.cond:last-child{border:none}
+.cd{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.cd-pass{background:var(--green)}.cd-warn{background:#d09020}.cd-fail{background:var(--red)}
+.ct2{font-size:12px;color:var(--text);flex:1}.cv{font-size:11.5px;font-weight:600;font-family:'DM Mono',monospace;color:var(--t2);white-space:nowrap;padding-left:8px}
+
+.hstop{background:var(--rbg);border:1px solid #e09090;border-radius:var(--r2);padding:12px 14px;margin-bottom:10px}
+.hstop-t{font-size:12px;font-weight:600;color:var(--red);margin-bottom:6px}
+.hstop-i{font-size:12px;color:#6a1a1a;padding:3px 0;border-bottom:1px solid #f0c0c0}
+.hstop-i:last-child{border:none}
+.devbox{background:var(--abg);border:1px solid #e0c060;border-radius:var(--r2);padding:12px 14px;margin-bottom:10px}
+.devbox-t{font-size:12px;font-weight:600;color:var(--amber);margin-bottom:6px}
+.devbox-i{font-size:12px;color:#6a4000;padding:3px 0;border-bottom:1px solid #f0d880}
+.devbox-i:last-child{border:none}
+.termbox{background:var(--al);border:1px solid #b0c4e0;border-radius:var(--r2);padding:14px 16px;margin-bottom:10px}
+.termbox-t{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--blue);margin-bottom:10px}
+.tg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ti .tl{font-size:10px;color:var(--t3);margin-bottom:1px}.ti .tv{font-size:14px;font-weight:600;color:var(--accent);font-family:'DM Mono',monospace}
+.ti .tv.sm{font-size:12px}
+.counterbox{background:#fffbf0;border:1.5px dashed #e0c060;border-radius:var(--r2);padding:12px 14px;margin-bottom:10px}
+.cam{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-top:10px}
+.cam-t{font-size:13px;font-weight:600;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.cam-s{margin-bottom:10px}.cam-sh{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--t3);margin-bottom:5px}
+.cam-p{font-size:12px;color:var(--t2);line-height:1.7}
+.cam-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:6px}
+.cam-tbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:var(--t3);padding:4px 7px;border-bottom:1px solid var(--border);font-weight:500}
+.cam-tbl td{padding:5px 7px;border-bottom:1px solid var(--border);color:var(--text)}
+.cam-tbl tr:last-child td{border:none}.cam-tbl td:last-child{text-align:right;font-family:'DM Mono',monospace;font-weight:500}
+.tag-score{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:3px}
+.ts-g{background:var(--gbg);color:var(--green)}.ts-a{background:var(--abg);color:var(--amber)}.ts-r{background:var(--rbg);color:var(--red)}.ts-b{background:var(--blbg);color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <div class="sb-brand">
+    <div class="tag">NBFC Credit Platform</div>
+    <div class="name">STPL Underwriting Engine</div>
+    <div class="ver">v4.0 &bull; Intent + Psychometric</div>
+  </div>
+  <div class="nav">
+    <div class="ns">Application</div>
+    <div class="ni active" data-p="p1"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/></svg>Applicant & KYC<span class="nb">1</span></div>
+    <div class="ni" data-p="p2"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zM2 12a2 2 0 002 2h12a2 2 0 002-2V9H2v3z"/></svg>Income & Employment<span class="nb">2</span></div>
+    <div class="ni" data-p="p3"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 006 0 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5z" clip-rule="evenodd"/></svg>Bureau & Credit<span class="nb">3</span></div>
+    <div class="ni" data-p="p4"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2H3V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6h3a1 1 0 001-1v-6h-3z"/></svg>Obligations & FOIR<span class="nb">4</span></div>
+    <div class="ni" data-p="p5"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"/></svg>Loan Request<span class="nb">5</span></div>
+    <div class="ns">Assessment Modules</div>
+    <div class="ni" data-p="p6"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>Intent Scorecard<span class="nb">6</span></div>
+    <div class="ni" data-p="p7"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>Psychometric Test<span class="nb">7</span></div>
+    <div class="ns">Output</div>
+    <div class="ni" data-p="p8"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>Composite Decision<span class="nb">8</span></div>
+  </div>
+  <div class="sb-foot">RBI Master Direction NBFC-ICC 2016<br>Updated Apr 2024 &bull; Internal Use Only</div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="title" id="pgTitle">Applicant & KYC</div>
+      <div class="sub" id="pgSub">Step 1 of 8 — Identity, address & compliance</div>
+    </div>
+    <div class="tb-right">
+      <button class="btn" onclick="prevPg()">← Back</button>
+      <button class="btn btn-p" onclick="nextPg()">Continue →</button>
+      <button class="btn btn-run" onclick="runModel()">▶ Run Full Model</button>
+    </div>
+  </div>
+  <div class="content">
+
+  <!-- P1: Applicant -->
+  <div class="page active" id="p1">
+    <div class="card">
+      <div class="ch"><div class="ci ci-b">👤</div><div><div class="ct">Personal details</div><div class="cs">Basic applicant information</div></div></div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>First name <span class="r">*</span></label><input type="text" id="fn" value="Priya"/></div>
+        <div class="f"><label>Middle name</label><input type="text" id="mn" value=""/></div>
+        <div class="f"><label>Last name <span class="r">*</span></label><input type="text" id="ln" value="Mehta"/></div>
+      </div>
+      <div class="g4">
+        <div class="f"><label>Date of birth <span class="r">*</span></label><input type="date" id="dob" value="1993-03-22"/></div>
+        <div class="f"><label>Gender</label><select id="gen"><option>Female</option><option>Male</option><option>Other</option></select></div>
+        <div class="f"><label>Marital status</label><select id="mar"><option>Single</option><option selected>Married</option><option>Divorced</option></select></div>
+        <div class="f"><label>Dependants</label><input type="number" id="dep" value="1" min="0" max="10"/></div>
+      </div>
+      <div class="div"></div>
+      <div class="g3">
+        <div class="f"><label>Mobile <span class="r">*</span></label><input type="text" id="mob" value="9812345670"/></div>
+        <div class="f"><label>Email</label><input type="text" id="email" value="priya.mehta@gmail.com"/></div>
+        <div class="f"><label>Alternate mobile</label><input type="text" id="amob" placeholder="Optional"/></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci ci-b">🪪</div><div><div class="ct">KYC verification</div><div class="cs">RBI KYC Master Direction 2016</div></div></div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>PAN <span class="r">*</span></label><input type="text" id="pan" value="BKYPM4521H"/></div>
+        <div class="f"><label>PAN verification</label><div class="rg"><span class="rb sel" data-g="panV" data-v="nsdl">NSDL verified</span><span class="rb" data-g="panV" data-v="manual">Manual</span><span class="rb" data-g="panV" data-v="pend">Pending</span></div></div>
+        <div class="f"><label>Aadhaar (last 4)</label><input type="text" id="aadh" value="7291" maxlength="4"/></div>
+      </div>
+      <div class="g4">
+        <div class="f"><label>Aadhaar eKYC</label><div class="rg"><span class="rb sel" data-g="ekyc" data-v="yes">Done</span><span class="rb" data-g="ekyc" data-v="no">Pending</span></div></div>
+        <div class="f"><label>Video KYC</label><div class="rg"><span class="rb sel" data-g="vkyc" data-v="yes">Done</span><span class="rb" data-g="vkyc" data-v="no">Pending</span></div></div>
+        <div class="f"><label>CKYC</label><div class="rg"><span class="rb sel" data-g="ckyc" data-v="yes">Yes</span><span class="rb" data-g="ckyc" data-v="no">No</span></div></div>
+        <div class="f"><label>Digital ID stamp</label><div class="rg"><span class="rb sel" data-g="digid" data-v="yes">Verified</span><span class="rb" data-g="digid" data-v="no">Pending</span></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci ci-t">🏠</div><div><div class="ct">Address & stability</div></div></div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>City <span class="r">*</span></label><input type="text" id="city" value="Mumbai"/></div>
+        <div class="f"><label>State</label><select id="state"><option>Maharashtra</option><option>Haryana</option><option>Karnataka</option><option>Delhi</option><option>Tamil Nadu</option><option>Gujarat</option><option>Telangana</option><option>UP</option><option>Other</option></select></div>
+        <div class="f"><label>PIN code</label><input type="text" id="pin" value="400054"/></div>
+      </div>
+      <div class="g3">
+        <div class="f"><label>City tier</label><div class="rg"><span class="rb sel" data-g="tier" data-v="t1">Tier 1</span><span class="rb" data-g="tier" data-v="t2">Tier 2</span><span class="rb" data-g="tier" data-v="t3">Tier 3+</span></div></div>
+        <div class="f"><label>Residence type</label><div class="rg"><span class="rb" data-g="res" data-v="own">Owned</span><span class="rb sel" data-g="res" data-v="rent">Rented</span><span class="rb" data-g="res" data-v="parent">With parents</span></div></div>
+        <div class="f"><label>Yrs at current address</label><div class="rg"><span class="rb" data-g="resY" data-v="lt1">&lt;1</span><span class="rb" data-g="resY" data-v="1to3">1–3</span><span class="rb sel" data-g="resY" data-v="gt3">3+</span></div></div>
+      </div>
+      <div class="div"></div>
+      <div class="g3">
+        <div class="f"><label>Education</label><select id="edu"><option>Post-graduate</option><option selected>Graduate</option><option>Diploma/ITI</option><option>12th/HSC</option><option>10th/SSC</option></select></div>
+        <div class="f"><label>Existing customer</label><div class="rg"><span class="rb" data-g="excust" data-v="good">Yes (good track)</span><span class="rb sel" data-g="excust" data-v="new">New</span><span class="rb" data-g="excust" data-v="bad">Yes (bad track)</span></div></div>
+        <div class="f"><label>No. of references provided</label><div class="rg"><span class="rb" data-g="refs" data-v="0">0</span><span class="rb" data-g="refs" data-v="1">1</span><span class="rb sel" data-g="refs" data-v="2">2</span><span class="rb" data-g="refs" data-v="3+">3+</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P2: Income -->
+  <div class="page" id="p2">
+    <div class="card">
+      <div class="ch"><div class="ci ci-g">💼</div><div><div class="ct">Employment</div><div class="cs">Current employment / business profile</div></div></div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="f"><label>Employment type <span class="r">*</span></label><select id="emp"><option value="gov">Salaried — Govt / PSU</option><option value="pvt" selected>Salaried — Private MNC</option><option value="sme">Salaried — Private SME</option><option value="pro">Self-employed professional</option><option value="biz">Self-employed business</option><option value="gig">Gig / Contractual</option></select></div>
+        <div class="f"><label>Organization</label><input type="text" id="org" value="Deloitte India"/></div>
+      </div>
+      <div class="g4">
+        <div class="f"><label>Designation</label><input type="text" id="desig" value="Senior Analyst"/></div>
+        <div class="f"><label>Employment vintage</label><select id="vin"><option value="lt3">&lt;3 months</option><option value="3to6">3–6 months</option><option value="6to12">6–12 months</option><option value="12to24">12–24 months</option><option value="24to60" selected>2–5 years</option><option value="gt60">5+ years</option></select></div>
+        <div class="f"><label>Industry</label><select id="ind"><option value="it">IT / Technology</option><option value="bfsi">BFSI</option><option value="pharma">Pharma</option><option value="fmcg">FMCG/Retail</option><option value="mfg">Manufacturing</option><option value="edu">Education</option><option value="const">Construction</option><option value="travel">Travel/Hospitality</option><option value="govt">Government</option><option value="cons" selected>Consulting</option></select></div>
+        <div class="f"><label>Salary mode</label><div class="rg"><span class="rb sel" data-g="salm" data-v="bank">Bank</span><span class="rb" data-g="salm" data-v="cash">Cash</span></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci ci-g">💰</div><div><div class="ct">Income details</div></div></div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>Gross monthly income <span class="r">*</span></label><div class="iw"><span class="ip">₹</span><input type="number" id="gross" class="p" value="85000" min="0" step="1000"/></div></div>
+        <div class="f"><label>Net take-home (NTH) <span class="r">*</span></label><div class="iw"><span class="ip">₹</span><input type="number" id="net" class="p" value="66000" min="0" step="1000"/></div></div>
+        <div class="f"><label>Other verified income / mo</label><div class="iw"><span class="ip">₹</span><input type="number" id="oth" class="p" value="5000" min="0" step="500"/></div><span class="hint">50% haircut applied</span></div>
+      </div>
+      <div class="g4">
+        <div class="f"><label>Income trend</label><div class="rg"><span class="rb sel" data-g="itr" data-v="up">Growing</span><span class="rb" data-g="itr" data-v="stable">Stable</span><span class="rb" data-g="itr" data-v="down">Declining</span></div></div>
+        <div class="f"><label>Variable pay %</label><div class="iw"><input type="number" id="var" value="15" min="0" max="100"/><span class="is">%</span></div></div>
+        <div class="f"><label>Salary regularity (6m)</label><div class="rg"><span class="rb sel" data-g="sreg" data-v="all">All 6m</span><span class="rb" data-g="sreg" data-v="4to5">4–5m</span><span class="rb" data-g="sreg" data-v="lt4">&lt;4m</span></div></div>
+        <div class="f"><label>Income–BS match</label><div class="rg"><span class="rb sel" data-g="imatch" data-v="hi">&gt;85%</span><span class="rb" data-g="imatch" data-v="mid">60–85%</span><span class="rb" data-g="imatch" data-v="lo">&lt;60%</span></div></div>
+      </div>
+      <div class="div"></div>
+      <div class="sh">Bank statement (last 6 months)</div>
+      <div class="g3">
+        <div class="f"><label>Avg monthly credit</label><div class="iw"><span class="ip">₹</span><input type="number" id="avgcr" class="p" value="70000" step="1000"/></div></div>
+        <div class="f"><label>Min EOD balance</label><div class="iw"><span class="ip">₹</span><input type="number" id="minbal" class="p" value="12000" step="500"/></div></div>
+        <div class="f"><label>EMI bounces (6m)</label><div class="rg"><span class="rb sel" data-g="bnc" data-v="0">0</span><span class="rb" data-g="bnc" data-v="1">1</span><span class="rb" data-g="bnc" data-v="2">2</span><span class="rb" data-g="bnc" data-v="3+">3+</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P3: Bureau -->
+  <div class="page" id="p3">
+    <div class="card">
+      <div class="ch"><div class="ci ci-b">📊</div><div><div class="ct">Credit bureau</div><div class="cs">CIBIL / Experian / Equifax / CRIF</div></div></div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="f"><label>Bureau score <span class="r">*</span></label>
+          <input type="number" id="bscore" min="300" max="900" value="752" oninput="updMeter()"/>
+          <div style="margin-top:8px"><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,#e84040 0%,#f0a020 35%,#e8d040 55%,#50c070 75%,#20a050 100%);position:relative;margin-bottom:2px"><div id="mptr" style="position:absolute;top:-4px;width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid #1a3d6b;transform:translateX(-50%);left:75%;transition:left 0.3s"></div></div><div style="display:flex;justify-content:space-between;font-size:9px;color:#96928c"><span>300</span><span>Poor</span><span>Fair</span><span>Good</span><span>900</span></div></div>
+        </div>
+        <div class="f" style="gap:8px">
+          <div class="f"><label>Credit history age</label><div class="rg"><span class="rb" data-g="hage" data-v="nh">NTC</span><span class="rb" data-g="hage" data-v="lt12">&lt;12m</span><span class="rb" data-g="hage" data-v="1to3">1–3y</span><span class="rb sel" data-g="hage" data-v="gt3">3+ yrs</span></div></div>
+          <div class="f"><label>Secured+unsecured mix</label><div class="rg"><span class="rb sel" data-g="mix" data-v="both">Both</span><span class="rb" data-g="mix" data-v="unsec">Only unsec</span><span class="rb" data-g="mix" data-v="sec">Only sec</span><span class="rb" data-g="mix" data-v="none">None</span></div></div>
+          <div class="f"><label>CC utilization</label><div class="rg"><span class="rb sel" data-g="ccu" data-v="lt30">&lt;30%</span><span class="rb" data-g="ccu" data-v="30-60">30–60%</span><span class="rb" data-g="ccu" data-v="gt60">&gt;60%</span><span class="rb" data-g="ccu" data-v="na">No CC</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ci ci-a">⚠️</div><div><div class="ct">DPD & delinquency history</div></div></div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>DPD 30+ in last 12m</label><div class="rg"><span class="rb sel" data-g="d30" data-v="0">0</span><span class="rb" data-g="d30" data-v="1">1</span><span class="rb" data-g="d30" data-v="2">2</span><span class="rb" data-g="d30" data-v="3+">3+</span></div></div>
+        <div class="f"><label>DPD 60+ in last 24m</label><div class="rg"><span class="rb sel" data-g="d60" data-v="0">0</span><span class="rb" data-g="d60" data-v="1">1</span><span class="rb" data-g="d60" data-v="2+">2+</span></div></div>
+        <div class="f"><label>DPD 90+ / NPA ever</label><div class="rg"><span class="rb sel" data-g="d90" data-v="none">Clean</span><span class="rb" data-g="d90" data-v="old">Cleared &gt;2y</span><span class="rb" data-g="d90" data-v="recent">In 24m</span><span class="rb" data-g="d90" data-v="active">Active</span></div></div>
+      </div>
+      <div class="g2" style="margin-bottom:10px">
+        <div class="f"><label>Enquiries — last 30 days</label><div class="rg"><span class="rb sel" data-g="e30" data-v="01">0–1</span><span class="rb" data-g="e30" data-v="23">2–3</span><span class="rb" data-g="e30" data-v="4+">4+</span></div></div>
+        <div class="f"><label>Enquiries — last 90 days</label><div class="rg"><span class="rb sel" data-g="e90" data-v="02">0–2</span><span class="rb" data-g="e90" data-v="35">3–5</span><span class="rb" data-g="e90" data-v="69">6–9</span><span class="rb" data-g="e90" data-v="10+">10+</span></div></div>
+      </div>
+      <div class="sh">Negative profile flags (click to mark)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="nfChips">
+        <span class="chip" data-nf="npa">NPA/Write-off</span><span class="chip" data-nf="wilful">Wilful defaulter</span>
+        <span class="chip" data-nf="suit">Suit filed</span><span class="chip" data-nf="fraud">Fraud/Chargeback</span>
+        <span class="chip" data-nf="settled">Settled a/c</span><span class="chip" data-nf="rest">Restructured loan</span>
+        <span class="chip" data-nf="wo">Written-off (unrecovered)</span><span class="chip" data-nf="guar">Guarantor-defaulted</span>
+      </div>
+      <span class="hint" style="display:block;margin-top:5px">Red flags = hard decline (RBI). Yellow flags = committee escalation.</span>
+    </div>
+  </div>
+
+  <!-- P4: FOIR -->
+  <div class="page" id="p4">
+    <div class="card">
+      <div class="ch"><div class="ci ci-a">📋</div><div><div class="ct">Existing obligations</div><div class="cs">All current EMIs and commitments</div></div></div>
+      <div class="sh">Secured loans</div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>Home loan EMI</label><div class="iw"><span class="ip">₹</span><input type="number" id="ehl" class="p" value="0" step="500"/></div></div>
+        <div class="f"><label>Vehicle loan EMI</label><div class="iw"><span class="ip">₹</span><input type="number" id="evl" class="p" value="0" step="500"/></div></div>
+        <div class="f"><label>Gold loan EMI</label><div class="iw"><span class="ip">₹</span><input type="number" id="egl" class="p" value="0" step="500"/></div></div>
+      </div>
+      <div class="sh">Unsecured loans</div>
+      <div class="g4" style="margin-bottom:10px">
+        <div class="f"><label>Personal loan EMI</label><div class="iw"><span class="ip">₹</span><input type="number" id="epl" class="p" value="7500" step="500"/></div></div>
+        <div class="f"><label>Credit card min due</label><div class="iw"><span class="ip">₹</span><input type="number" id="ecc" class="p" value="2000" step="500"/></div></div>
+        <div class="f"><label>MFI / NBFC EMI</label><div class="iw"><span class="ip">₹</span><input type="number" id="emfi" class="p" value="0" step="500"/></div></div>
+        <div class="f"><label>Other EMIs</label><div class="iw"><span class="ip">₹</span><input type="number" id="eoth" class="p" value="0" step="500"/></div></div>
+      </div>
+      <div class="g3">
+        <div class="f"><label>Monthly rent</label><div class="iw"><span class="ip">₹</span><input type="number" id="rent" class="p" value="22000" step="500"/></div></div>
+        <div class="f"><label>Active loan count</label><input type="number" id="lnct" value="2" min="0" max="20"/></div>
+        <div class="f"><label>NACH mandate set up</label><div class="rg"><span class="rb sel" data-g="nach" data-v="yes">Yes</span><span class="rb" data-g="nach" data-v="no">No</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P5: Loan -->
+  <div class="page" id="p5">
+    <div class="card">
+      <div class="ch"><div class="ci ci-b">🎯</div><div><div class="ct">Loan request</div><div class="cs">Proposed loan structure</div></div></div>
+      <div class="g3" style="margin-bottom:10px">
+        <div class="f"><label>Loan amount <span class="r">*</span></label><div class="iw"><span class="ip">₹</span><input type="number" id="la" class="p" value="200000" min="5000" max="500000" step="5000"/></div></div>
+        <div class="f"><label>Tenure (months)</label><select id="ten"><option value="3">3m</option><option value="6">6m</option><option value="9">9m</option><option value="12" selected>12m</option><option value="18">18m</option><option value="24">24m</option><option value="36">36m</option></select></div>
+        <div class="f"><label>Interest rate (% p.a.)</label><div class="iw"><input type="number" id="roi" value="22" min="12" max="48" step="0.5"/><span class="is">%</span></div><span class="hint">Model suggests risk-based rate</span></div>
+      </div>
+      <div class="g4">
+        <div class="f"><label>Loan purpose <span class="r">*</span></label><select id="purp"><option value="med">Medical emergency</option><option value="edu">Education</option><option value="home">Home improvement</option><option value="wed">Wedding</option><option value="cons" selected>Consumer durable</option><option value="travel">Travel</option><option value="debt">Debt consolidation</option><option value="biz">Working capital</option></select></div>
+        <div class="f"><label>Processing fee %</label><div class="iw"><input type="number" id="pf" value="2" min="0" max="5" step="0.25"/><span class="is">%</span></div></div>
+        <div class="f"><label>Insurance</label><div class="rg"><span class="rb sel" data-g="ins" data-v="yes">Included</span><span class="rb" data-g="ins" data-v="no">Declined</span></div></div>
+        <div class="f"><label>Repayment mode</label><select id="repm"><option value="nach">NACH mandate</option><option value="ecs">ECS</option><option value="upi">UPI AutoPay</option><option value="pdc">Post-dated cheques</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P6: Intent Scorecard -->
+  <div class="page" id="p6">
+    <div class="notice" style="margin-bottom:12px">Intent scoring evaluates the <strong>willingness to repay</strong> through 12 behavioural and contextual signals. Each signal is weighted by its predictive power. Score out of 20 pts — contributes 15% to composite decision.</div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-high">High Weight</span><span class="is-title">Loan purpose genuineness & necessity</span><span class="is-weight">Max 3 pts</span></div>
+      <div class="f"><label>How does the stated loan purpose align with the applicant's profile?</label>
+        <div class="rg"><span class="rb sel" data-g="i1" data-v="3">Genuine need — medical/education/home (3)</span><span class="rb" data-g="i1" data-v="2">Lifestyle but plausible (2)</span><span class="rb" data-g="i1" data-v="1">Discretionary / luxury (1)</span><span class="rb" data-g="i1" data-v="0">Debt consolidation with overleveraged profile (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-high">High Weight</span><span class="is-title">Digital payment behaviour (UPI / wallet activity)</span><span class="is-weight">Max 3 pts</span></div>
+      <div class="f"><label>Level of digital financial engagement observed in bank statements</label>
+        <div class="rg"><span class="rb sel" data-g="i2" data-v="3">Heavy digital user — 50+ UPI txns/month (3)</span><span class="rb" data-g="i2" data-v="2">Moderate — 20–50 UPI txns/month (2)</span><span class="rb" data-g="i2" data-v="1">Low — fewer than 20/month (1)</span><span class="rb" data-g="i2" data-v="0">Primarily cash — no digital trail (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-high">High Weight</span><span class="is-title">Repayment commitment signals</span><span class="is-weight">Max 3 pts</span></div>
+      <div class="f"><label>How many of the following did applicant proactively accept?</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="rcChips">
+          <span class="chip on" data-rc="nach">NACH mandate</span>
+          <span class="chip on" data-rc="ins">Loan protection insurance</span>
+          <span class="chip on" data-rc="doc">Submitted full documents upfront</span>
+          <span class="chip" data-rc="guar">Offered guarantor / co-borrower</span>
+          <span class="chip on" data-rc="vkyc">Completed video KYC voluntarily</span>
+        </div>
+        <span class="hint">More items accepted = higher repayment willingness score</span></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-med">Medium Weight</span><span class="is-title">Transparency & consistency of information</span><span class="is-weight">Max 2 pts</span></div>
+      <div class="f"><label>How consistent is the information provided across all channels?</label>
+        <div class="rg"><span class="rb sel" data-g="i4" data-v="2">Fully consistent — all fields match bureau, BS, KYC (2)</span><span class="rb" data-g="i4" data-v="1">Minor discrepancies — explained satisfactorily (1)</span><span class="rb" data-g="i4" data-v="0">Material inconsistencies — income, address, employment (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-med">Medium Weight</span><span class="is-title">Social & professional network stability</span><span class="is-weight">Max 2 pts</span></div>
+      <div class="f"><label>Quality and verifiability of references and social stability</label>
+        <div class="rg"><span class="rb sel" data-g="i5" data-v="2">2+ verified references with stable employment (2)</span><span class="rb" data-g="i5" data-v="1">1 verified reference, OR references uncontactable (1)</span><span class="rb" data-g="i5" data-v="0">No references provided (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-med">Medium Weight</span><span class="is-title">Financial discipline & savings behaviour</span><span class="is-weight">Max 2 pts</span></div>
+      <div class="f"><label>Evidence of savings or investment activity from bank statement</label>
+        <div class="rg"><span class="rb sel" data-g="i6" data-v="2">Regular SIP / RD / FD / investment credits visible (2)</span><span class="rb" data-g="i6" data-v="1">Occasional savings, some evidence (1)</span><span class="rb" data-g="i6" data-v="0">No savings pattern — income = expense (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-med">Medium Weight</span><span class="is-title">Responsiveness & cooperation during processing</span><span class="is-weight">Max 2 pts</span></div>
+      <div class="f"><label>Applicant's responsiveness throughout the application journey</label>
+        <div class="rg"><span class="rb sel" data-g="i7" data-v="2">Proactive — submitted all docs without chasing (2)</span><span class="rb" data-g="i7" data-v="1">Responsive within 24–48 hrs when followed up (1)</span><span class="rb" data-g="i7" data-v="0">Unresponsive — multiple follow-ups needed (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-low">Low Weight</span><span class="is-title">E-commerce / subscription pattern (lifestyle check)</span><span class="is-weight">Max 1 pt</span></div>
+      <div class="f"><label>Subscription & discretionary spending relative to income from BS</label>
+        <div class="rg"><span class="rb sel" data-g="i8" data-v="1">Discretionary spend &lt; 20% of NTH (1)</span><span class="rb" data-g="i8" data-v="0">Discretionary spend &gt; 20% of NTH (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-low">Low Weight</span><span class="is-title">Mobile / app engagement history with lender</span><span class="is-weight">Max 1 pt</span></div>
+      <div class="f"><label>Has the applicant engaged with your platform prior to applying?</label>
+        <div class="rg"><span class="rb sel" data-g="i9" data-v="1">Yes — 3+ months app usage, EMI calculator, etc. (1)</span><span class="rb" data-g="i9" data-v="0">First-time visitor / no prior engagement (0)</span></div></div>
+    </div>
+
+    <div class="intent-signal">
+      <div class="is-header"><span class="is-tag tag-low">Low Weight</span><span class="is-title">Declared end-use verifiability</span><span class="is-weight">Max 1 pt</span></div>
+      <div class="f"><label>Can the stated purpose be independently verified?</label>
+        <div class="rg"><span class="rb sel" data-g="i10" data-v="1">Yes — invoice, hospital bill, school fee receipt available (1)</span><span class="rb" data-g="i10" data-v="0">No — purpose is self-declared only (0)</span></div></div>
+    </div>
+  </div>
+
+  <!-- P7: Psychometric -->
+  <div class="page" id="p7">
+    <div class="notice" style="margin-bottom:12px">Psychometric assessment evaluates <strong>character, financial attitude and cognitive style</strong> — validated predictors of repayment behaviour for thin-file and near-prime applicants. Score out of 20 pts — contributes 15% to composite decision. Based on EFL Global methodology.</div>
+    <div class="pq-progress" id="pqprog"></div>
+
+    <div class="pq-card" id="pq1">
+      <div class="pq-header"><div class="pq-num">1</div><div><div class="pq-cat c1">Conscientiousness</div><div class="pq-q">If you borrowed money from a friend and were having financial difficulty this month, what would you do?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q1" data-s="5"><div class="radio"></div>Tell them immediately and agree on a revised repayment plan</div>
+        <div class="pq-opt" data-q="q1" data-s="4"><div class="radio"></div>Ask for a short extension proactively before the due date</div>
+        <div class="pq-opt" data-q="q1" data-s="2"><div class="radio"></div>Wait and see if my situation improves before saying anything</div>
+        <div class="pq-opt" data-q="q1" data-s="1"><div class="radio"></div>Avoid their calls until I can repay</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq2">
+      <div class="pq-header"><div class="pq-num">2</div><div><div class="pq-cat c2">Future orientation</div><div class="pq-q">You receive an unexpected bonus of ₹20,000. What is your most likely use?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q2" data-s="5"><div class="radio"></div>Invest or save it for an emergency fund / future goal</div>
+        <div class="pq-opt" data-q="q2" data-s="4"><div class="radio"></div>Use it to prepay an existing loan</div>
+        <div class="pq-opt" data-q="q2" data-s="3"><div class="radio"></div>Split between savings and a planned purchase</div>
+        <div class="pq-opt" data-q="q2" data-s="2"><div class="radio"></div>Buy something I've wanted for a while</div>
+        <div class="pq-opt" data-q="q2" data-s="1"><div class="radio"></div>Spend it on celebrations and gifting</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq3">
+      <div class="pq-header"><div class="pq-num">3</div><div><div class="pq-cat c3">Honesty & integrity</div><div class="pq-q">On a scale of 1–5, how accurately do you believe the income figure you declared today represents your actual monthly income?</div></div></div>
+      <div class="scale-opts">
+        <div class="scale-opt" data-q="q3" data-s="1">1<br><span style="font-size:10px">Much lower than actual</span></div>
+        <div class="scale-opt" data-q="q3" data-s="2">2<br><span style="font-size:10px">Slightly understated</span></div>
+        <div class="scale-opt sel" data-q="q3" data-s="5">3<br><span style="font-size:10px">Exactly accurate</span></div>
+        <div class="scale-opt" data-q="q3" data-s="3">4<br><span style="font-size:10px">Slightly overstated</span></div>
+        <div class="scale-opt" data-q="q3" data-s="0">5<br><span style="font-size:10px">Significantly overstated</span></div>
+      </div>
+      <span class="hint" style="margin-top:6px;display:block">Note: answer calibration is checked against verified income — overconfident declarations reduce score.</span>
+    </div>
+
+    <div class="pq-card" id="pq4">
+      <div class="pq-header"><div class="pq-num">4</div><div><div class="pq-cat c1">Conscientiousness</div><div class="pq-q">How do you typically manage your monthly budget?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q4" data-s="5"><div class="radio"></div>I maintain a written/digital budget and track expenses regularly</div>
+        <div class="pq-opt" data-q="q4" data-s="4"><div class="radio"></div>I have a rough plan in my head and generally follow it</div>
+        <div class="pq-opt" data-q="q4" data-s="2"><div class="radio"></div>I track only after a problem arises</div>
+        <div class="pq-opt" data-q="q4" data-s="1"><div class="radio"></div>I don't track — I spend as needed</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq5">
+      <div class="pq-header"><div class="pq-num">5</div><div><div class="pq-cat c4">Risk calibration</div><div class="pq-q">You are offered two choices. Which would you prefer?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q5" data-s="4"><div class="radio"></div>₹5,000 guaranteed today</div>
+        <div class="pq-opt" data-q="q5" data-s="3"><div class="radio"></div>60% chance of ₹9,000, 40% chance of ₹0</div>
+        <div class="pq-opt" data-q="q5" data-s="2"><div class="radio"></div>50% chance of ₹15,000, 50% chance of ₹0</div>
+        <div class="pq-opt" data-q="q5" data-s="1"><div class="radio"></div>20% chance of ₹40,000, 80% chance of ₹0</div>
+      </div>
+      <span class="hint" style="margin-top:5px;display:block">Assesses financial risk appetite — extreme risk-seeking behaviour can indicate poor financial judgment.</span>
+    </div>
+
+    <div class="pq-card" id="pq6">
+      <div class="pq-header"><div class="pq-num">6</div><div><div class="pq-cat c2">Future orientation</div><div class="pq-q">Do you have an emergency fund that can cover at least 1 month of expenses?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q6" data-s="5"><div class="radio"></div>Yes — 3+ months of expenses saved</div>
+        <div class="pq-opt" data-q="q6" data-s="4"><div class="radio"></div>Yes — approximately 1–2 months saved</div>
+        <div class="pq-opt" data-q="q6" data-s="2"><div class="radio"></div>Working on it — partial savings</div>
+        <div class="pq-opt" data-q="q6" data-s="0"><div class="radio"></div>No — I live paycheck to paycheck</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq7">
+      <div class="pq-header"><div class="pq-num">7</div><div><div class="pq-cat c3">Integrity</div><div class="pq-q">Have you ever had a loan where you missed a payment — even once?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q7" data-s="5"><div class="radio"></div>No — I have always paid on time</div>
+        <div class="pq-opt" data-q="q7" data-s="3"><div class="radio"></div>Yes, once — due to an emergency, I informed the lender</div>
+        <div class="pq-opt" data-q="q7" data-s="2"><div class="radio"></div>Yes, once — I did not inform the lender at the time</div>
+        <div class="pq-opt" data-q="q7" data-s="1"><div class="radio"></div>Yes, multiple times</div>
+      </div>
+      <span class="hint" style="margin-top:5px;display:block">Cross-checked with bureau DPD data — inconsistency reduces integrity score.</span>
+    </div>
+
+    <div class="pq-card" id="pq8">
+      <div class="pq-header"><div class="pq-num">8</div><div><div class="pq-cat c5">Social capital</div><div class="pq-q">If you faced a financial crisis of ₹30,000 tomorrow, which best describes your support network?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q8" data-s="5"><div class="radio"></div>I have 3+ people who could reliably lend me this amount</div>
+        <div class="pq-opt" data-q="q8" data-s="3"><div class="radio"></div>I have 1–2 people who might be able to help</div>
+        <div class="pq-opt" data-q="q8" data-s="1"><div class="radio"></div>I would have to manage alone</div>
+        <div class="pq-opt" data-q="q8" data-s="0"><div class="radio"></div>I have no one to turn to for financial support</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq9">
+      <div class="pq-header"><div class="pq-num">9</div><div><div class="pq-cat c4">Risk calibration</div><div class="pq-q">How confident are you that you can repay this loan on time every month?</div></div></div>
+      <div class="scale-opts">
+        <div class="scale-opt" data-q="q9" data-s="0">1<br><span style="font-size:10px">Not at all</span></div>
+        <div class="scale-opt" data-q="q9" data-s="1">2<br><span style="font-size:10px">Somewhat unsure</span></div>
+        <div class="scale-opt" data-q="q9" data-s="2">3<br><span style="font-size:10px">Fairly sure</span></div>
+        <div class="scale-opt" data-q="q9" data-s="4">4<br><span style="font-size:10px">Very confident</span></div>
+        <div class="scale-opt sel" data-q="q9" data-s="3">5<br><span style="font-size:10px">Absolutely certain</span></div>
+      </div>
+      <span class="hint" style="margin-top:5px;display:block">5 = "absolutely certain" can indicate overconfidence. Optimal: 4 (very confident).</span>
+    </div>
+
+    <div class="pq-card" id="pq10">
+      <div class="pq-header"><div class="pq-num">10</div><div><div class="pq-cat c1">Conscientiousness</div><div class="pq-q">What is your primary reason for choosing this NBFC over others you may have seen?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q10" data-s="4"><div class="radio"></div>Trust in the brand / recommendation from someone I know</div>
+        <div class="pq-opt" data-q="q10" data-s="4"><div class="radio"></div>Transparent terms and interest rate</div>
+        <div class="pq-opt" data-q="q10" data-s="2"><div class="radio"></div>Fastest approval / highest loan amount offered</div>
+        <div class="pq-opt" data-q="q10" data-s="1"><div class="radio"></div>Multiple rejections elsewhere — this was the only option</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq11">
+      <div class="pq-header"><div class="pq-num">11</div><div><div class="pq-cat c2">Future orientation</div><div class="pq-q">Where do you expect to be financially 2 years from now compared to today?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q11" data-s="4"><div class="radio"></div>Significantly better — clear career growth plan underway</div>
+        <div class="pq-opt" data-q="q11" data-s="3"><div class="radio"></div>Somewhat better — steady progress expected</div>
+        <div class="pq-opt" data-q="q11" data-s="2"><div class="radio"></div>About the same — stable situation</div>
+        <div class="pq-opt" data-q="q11" data-s="1"><div class="radio"></div>Uncertain — depends on circumstances</div>
+        <div class="pq-opt" data-q="q11" data-s="0"><div class="radio"></div>Worried it might be worse</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq12">
+      <div class="pq-header"><div class="pq-num">12</div><div><div class="pq-cat c5">Social capital</div><div class="pq-q">Does your immediate family know you are taking this loan?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q12" data-s="3"><div class="radio"></div>Yes — family is fully aware and supportive</div>
+        <div class="pq-opt" data-q="q12" data-s="2"><div class="radio"></div>Yes — they know but have some concerns</div>
+        <div class="pq-opt" data-q="q12" data-s="1"><div class="radio"></div>No — I prefer to keep financial decisions private</div>
+        <div class="pq-opt" data-q="q12" data-s="0"><div class="radio"></div>No — they would object if they knew</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq13">
+      <div class="pq-header"><div class="pq-num">13</div><div><div class="pq-cat c3">Integrity — overconfidence calibration</div><div class="pq-q">In the past 12 months, how often did your actual monthly expenses exceed your budget?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q13" data-s="4"><div class="radio"></div>Never or rarely — I stick to my budget well</div>
+        <div class="pq-opt" data-q="q13" data-s="3"><div class="radio"></div>Sometimes — 2–4 months exceeded budget</div>
+        <div class="pq-opt" data-q="q13" data-s="2"><div class="radio"></div>Often — more than 4 months I overspent</div>
+        <div class="pq-opt" data-q="q13" data-s="0"><div class="radio"></div>I don't maintain a budget to compare</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq14">
+      <div class="pq-header"><div class="pq-num">14</div><div><div class="pq-cat c4">Risk calibration</div><div class="pq-q">If your income dropped by 30% next month, what would your first action be regarding this loan?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q14" data-s="5"><div class="radio"></div>Call the lender immediately to discuss options</div>
+        <div class="pq-opt" data-q="q14" data-s="4"><div class="radio"></div>Cut all discretionary expenses and still pay EMI</div>
+        <div class="pq-opt" data-q="q14" data-s="2"><div class="radio"></div>Try to manage and hope the income recovers quickly</div>
+        <div class="pq-opt" data-q="q14" data-s="1"><div class="radio"></div>I haven't thought about this scenario</div>
+      </div>
+    </div>
+
+    <div class="pq-card" id="pq15">
+      <div class="pq-header"><div class="pq-num">15</div><div><div class="pq-cat c5">Social capital & accountability</div><div class="pq-q">Have you told someone you trust the exact EMI amount you will pay each month for this loan?</div></div></div>
+      <div class="pq-opts">
+        <div class="pq-opt sel" data-q="q15" data-s="3"><div class="radio"></div>Yes — spouse/partner/family member knows and will help me track</div>
+        <div class="pq-opt" data-q="q15" data-s="2"><div class="radio"></div>Yes — a friend or colleague knows the amount</div>
+        <div class="pq-opt" data-q="q15" data-s="1"><div class="radio"></div>No — I prefer to manage this privately</div>
+        <div class="pq-opt" data-q="q15" data-s="0"><div class="radio"></div>No — I haven't discussed the EMI amount with anyone</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P8: Results -->
+  <div class="page" id="p8">
+    <div id="resContent"><div class="notice" style="text-align:center">Click <strong>▶ Run Full Model</strong> to compute the composite underwriting decision.</div></div>
+  </div>
+
+  </div><!-- end content -->
+</div>
+</div>
+
+<script>
+const pages=['p1','p2','p3','p4','p5','p6','p7','p8'];
+const titles=['Applicant & KYC','Income & Employment','Bureau & Credit','Obligations & FOIR','Loan Request','Intent Scorecard','Psychometric Test','Composite Decision'];
+const subs=['Step 1 of 8 — Identity, address & compliance','Step 2 of 8 — Employment, salary & bank statements','Step 3 of 8 — Credit bureau, DPD & derogatory marks','Step 4 of 8 — Existing obligations & repayment capacity','Step 5 of 8 — Loan amount, tenure & structure','Step 6 of 8 — Intent signals & repayment willingness','Step 7 of 8 — Behavioural & character assessment','Step 8 of 8 — Composite scorecard & credit decision'];
+let cur=0;
+const S={panV:'nsdl',ekyc:'yes',vkyc:'yes',ckyc:'yes',digid:'yes',tier:'t1',res:'rent',resY:'gt3',excust:'new',refs:'2',salm:'bank',itr:'up',sreg:'all',imatch:'hi',bnc:'0',hage:'gt3',mix:'both',ccu:'lt30',d30:'0',d60:'0',d90:'none',e30:'01',e90:'02',nach:'yes',ins:'yes',i1:'3',i2:'3',i4:'2',i5:'2',i6:'2',i7:'2',i8:'1',i9:'1',i10:'1',negFlags:new Set(),rcItems:new Set(['nach','ins','doc','vkyc']),q1:5,q2:5,q3:5,q4:5,q5:4,q6:5,q7:5,q8:5,q9:3,q10:4,q11:4,q12:3,q13:4,q14:5,q15:3};
+
+function showPg(i){
+  pages.forEach((p,j)=>{
+    document.getElementById(p).classList.toggle('active',i===j);
+    const ni=document.querySelector(`.ni[data-p="${p}"]`);
+    if(ni)ni.classList.toggle('active',i===j);
+  });
+  document.getElementById('pgTitle').textContent=titles[i];
+  document.getElementById('pgSub').textContent=subs[i];
+  cur=i;
+  buildPqProgress();
+}
+function nextPg(){if(cur<7)showPg(cur+1);}
+function prevPg(){if(cur>0)showPg(cur-1);}
+document.querySelectorAll('.ni[data-p]').forEach(el=>el.addEventListener('click',()=>{const i=pages.indexOf(el.dataset.p);if(i>=0)showPg(i);}));
+
+document.querySelectorAll('.rb[data-g]').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const g=el.dataset.g,v=el.dataset.v;
+    document.querySelectorAll(`.rb[data-g="${g}"]`).forEach(b=>b.classList.remove('sel'));
+    el.classList.add('sel');S[g]=v;
+  });
+});
+
+document.querySelectorAll('#nfChips .chip').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const f=el.dataset.nf;
+    if(S.negFlags.has(f)){S.negFlags.delete(f);el.classList.remove('bad');}
+    else{S.negFlags.add(f);el.classList.add('bad');}
+  });
+});
+
+document.querySelectorAll('#rcChips .chip').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const f=el.dataset.rc;
+    if(S.rcItems.has(f)){S.rcItems.delete(f);el.classList.remove('on');}
+    else{S.rcItems.add(f);el.classList.add('on');}
+  });
+});
+
+document.querySelectorAll('.pq-opt[data-q]').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const q=el.dataset.q;
+    document.querySelectorAll(`.pq-opt[data-q="${q}"]`).forEach(o=>o.classList.remove('sel'));
+    el.classList.add('sel');S[q]=parseInt(el.dataset.s);
+    document.getElementById('pq'+q.replace('q','')).classList.add('answered');
+    buildPqProgress();
+  });
+});
+
+document.querySelectorAll('.scale-opt[data-q]').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const q=el.dataset.q;
+    document.querySelectorAll(`.scale-opt[data-q="${q}"]`).forEach(o=>o.classList.remove('sel'));
+    el.classList.add('sel');S[q]=parseInt(el.dataset.s);
+    document.getElementById('pq'+q.replace('q','')).classList.add('answered');
+    buildPqProgress();
+  });
+});
+
+function updMeter(){
+  const v=parseInt(document.getElementById('bscore').value)||300;
+  const p=((Math.min(900,Math.max(300,v))-300)/600*100).toFixed(1);
+  document.getElementById('mptr').style.left=p+'%';
+}
+
+function buildPqProgress(){
+  const d=document.getElementById('pqprog');
+  if(!d)return;
+  const tot=15;let html='';
+  for(let i=1;i<=tot;i++){const done=document.getElementById('pq'+i)?.classList.contains('answered');html+=`<div class="pp${done?' done':''}"></div>`;}
+  d.innerHTML=html;
+}
+buildPqProgress();
+
+function emi(P,r,n){const mr=r/12/100;if(mr===0)return P/n;return P*mr*Math.pow(1+mr,n)/(Math.pow(1+mr,n)-1);}
+function pct(s,m){return(s/m*100).toFixed(1);}
+function clr(v,g,a){return v>=g?'g':v>=a?'a':'r';}
+function N(id){return parseFloat(document.getElementById(id).value)||0;}
+function V(id){return document.getElementById(id).value;}
+
+function runModel(){
+  const fname=V('fn'),lname=V('ln');
+  const dob=V('dob');
+  const age=dob?Math.floor((Date.now()-new Date(dob))/(365.25*24*3600*1000)):32;
+  const net=N('net'),gross=N('gross'),oth=N('oth'),avgcr=N('avgcr'),minbal=N('minbal');
+  const bscore=N('bscore');
+  const emp=V('emp'),vin=V('vin'),ind=V('ind');
+  const la=N('la'),ten=parseInt(V('ten')),roi=N('roi');
+  const lnct=N('lnct');
+  const ehl=N('ehl'),evl=N('evl'),egl=N('egl'),epl=N('epl'),ecc=N('ecc'),emfi=N('emfi'),eoth=N('eoth'),rent=N('rent');
+  const varP=N('var'),pf=N('pf');
+
+  const propEMI=emi(la,roi,ten);
+  const existEMI=ehl+evl+egl+epl+ecc+emfi+eoth;
+  const effInc=net+oth*0.5;
+  const totEMI=existEMI+propEMI;
+  const foirPre=effInc>0?(existEMI/effInc*100):0;
+  const foirPost=effInc>0?(totEMI/effInc*100):999;
+  const lti=effInc>0?(la/effInc):999;
+  const disp=effInc-totEMI-rent;
+
+  // HARD DECLINES
+  const HD=[];
+  ['npa','wilful','suit','fraud','wo'].forEach(f=>{if(S.negFlags.has(f))HD.push({npa:'NPA / Write-off detected',wilful:'Wilful defaulter — RBI mandatory decline',suit:'Suit filed against applicant',fraud:'Fraud / chargeback flag',wo:'Written-off unrecovered account'}[f]);});
+  if(bscore>0&&bscore<600)HD.push(`Bureau score ${bscore} below minimum threshold (600)`);
+  if(age<21||age>60)HD.push(`Age ${age} outside eligible range (21–60 yrs)`);
+  if(net<12000)HD.push(`Net income ₹${net.toLocaleString('en-IN')} below minimum ₹12,000/month`);
+  if(S.panV==='pend')HD.push('PAN not verified — mandatory KYC fail');
+  if(S.d90==='active')HD.push('Active NPA / DPD 90+ account');
+  if(foirPost>65)HD.push(`Post-loan FOIR ${foirPost.toFixed(1)}% exceeds 65% hard ceiling`);
+  if(la>500000)HD.push('Loan amount exceeds STPL cap ₹5,00,000');
+  if(S.sreg==='lt4'&&emp!=='pro'&&emp!=='biz')HD.push('Salary credited in fewer than 4 of last 6 months');
+
+  // === CREDIT SCORE (70% weight) ===
+  // A. Bureau 30pts
+  let sA=bscore>=800?30:bscore>=775?27:bscore>=750?24:bscore>=725?21:bscore>=700?18:bscore>=675?14:bscore>=650?10:bscore>=625?7:bscore>=600?4:0;
+  if(S.hage==='gt3')sA=Math.min(30,sA+2);else if(S.hage==='lt12')sA=Math.max(0,sA-3);else if(S.hage==='nh')sA=Math.max(0,sA-6);
+  const enqAdj={'02':0,'35':-3,'69':-6,'10+':-10};sA=Math.max(0,sA+(enqAdj[S.e90]||0));
+  if(S.e30==='23')sA=Math.max(0,sA-2);else if(S.e30==='4+')sA=Math.max(0,sA-5);
+  if(S.ccu==='30-60')sA=Math.max(0,sA-1);else if(S.ccu==='gt60')sA=Math.max(0,sA-3);
+  sA=Math.round(Math.max(0,Math.min(30,sA)));
+
+  // B. Income 25pts
+  let sB=net>=100000?25:net>=75000?22:net>=50000?18:net>=35000?14:net>=25000?10:net>=15000?6:0;
+  if(S.itr==='up')sB=Math.min(25,sB+2);else if(S.itr==='down')sB=Math.max(0,sB-4);
+  if(S.salm==='cash')sB=Math.max(0,sB-4);
+  if(S.sreg==='4to5')sB=Math.max(0,sB-3);else if(S.sreg==='lt4')sB=Math.max(0,sB-8);
+  if(S.imatch==='mid')sB=Math.max(0,sB-2);else if(S.imatch==='lo')sB=Math.max(0,sB-5);
+  if(varP>40)sB=Math.max(0,sB-2);
+  sB=Math.round(Math.max(0,Math.min(25,sB)));
+
+  // C. FOIR 20pts
+  let sC=foirPost<=25?20:foirPost<=30?18:foirPost<=35?16:foirPost<=40?13:foirPost<=45?10:foirPost<=50?7:foirPost<=55?4:foirPost<=60?2:0;
+  if(lti<=2)sC=Math.min(20,sC+2);else if(lti>5)sC=Math.max(0,sC-3);
+  if(S.bnc==='1')sC=Math.max(0,sC-3);else if(S.bnc==='2')sC=Math.max(0,sC-6);else if(S.bnc==='3+')sC=Math.max(0,sC-10);
+  sC=Math.round(Math.max(0,Math.min(20,sC)));
+
+  // D. Employment 15pts
+  const empM={gov:15,pvt:13,sme:10,pro:9,biz:7,gig:3};
+  let sD=empM[emp]||0;
+  const vinM={lt3:-8,'3to6':-5,'6to12':-3,'12to24':-1,'24to60':0,gt60:1};
+  sD=Math.max(0,sD+(vinM[vin]||0));
+  const indM={const:-2,travel:-1,bfsi:1,govt:2,pharma:1};
+  sD=Math.round(Math.max(0,Math.min(15,sD+(indM[ind]||0))));
+
+  // E. DPD 10pts
+  let sE=10;
+  if(S.d30==='1')sE-=2;else if(S.d30==='2')sE-=5;else if(S.d30==='3+')sE-=8;
+  if(S.d60==='1')sE-=3;else if(S.d60==='2+')sE-=7;
+  if(S.d90==='old')sE-=2;else if(S.d90==='recent')sE-=7;
+  if(S.negFlags.has('settled'))sE-=3;if(S.negFlags.has('rest'))sE-=2;if(S.negFlags.has('guar'))sE-=2;
+  if(lnct>5)sE-=2;
+  sE=Math.round(Math.max(0,Math.min(10,sE)));
+
+  // F. Profile 5pts
+  let sF=age>=28&&age<=50?5:age>=24&&age<=55?3:1;
+  if(S.excust==='good')sF=Math.min(5,sF+1);else if(S.excust==='bad')sF=Math.max(0,sF-3);
+  if(S.resY==='lt1')sF=Math.max(0,sF-1);
+  sF=Math.round(Math.max(0,Math.min(5,sF)));
+
+  const creditScore=sA+sB+sC+sD+sE+sF; // /100
+
+  // === INTENT SCORE (15% weight) ===
+  let iScore=0;
+  iScore+=parseInt(S.i1)||0; // up to 3
+  iScore+=parseInt(S.i2)||0; // up to 3
+  // repayment commitment items
+  const rcScore=Math.min(3,Math.round(S.rcItems.size/5*3));
+  iScore+=rcScore;
+  iScore+=parseInt(S.i4)||0; // up to 2
+  iScore+=parseInt(S.i5)||0; // up to 2
+  iScore+=parseInt(S.i6)||0; // up to 2
+  iScore+=parseInt(S.i7)||0; // up to 2
+  iScore+=parseInt(S.i8)||0; // up to 1
+  iScore+=parseInt(S.i9)||0; // up to 1
+  iScore+=parseInt(S.i10)||0; // up to 1
+  iScore=Math.min(20,iScore); // /20
+
+  // === PSYCHOMETRIC SCORE (15% weight) ===
+  const rawPs=[S.q1,S.q2,S.q3,S.q4,S.q5,S.q6,S.q7,S.q8,S.q9,S.q10,S.q11,S.q12,S.q13,S.q14,S.q15];
+  const maxPts=[5,5,5,5,4,5,5,5,4,4,4,3,4,5,3];
+  const rawTotal=rawPs.reduce((a,b)=>a+b,0);
+  const maxTotal=maxPts.reduce((a,b)=>a+b,0);
+  const psychoScore=Math.round(rawTotal/maxTotal*20); // /20
+
+  // Psychometric category scores
+  const cScores={
+    C:(S.q1+S.q4+S.q13+Math.max(0,S.q10-0))/((5+5+4+4)),
+    FO:(S.q2+S.q6+S.q11)/(5+5+4),
+    HI:(S.q3+S.q7)/(5+5),
+    RC:(S.q5+S.q9+S.q14)/(4+4+5),
+    SC:(S.q8+S.q12+S.q15)/(5+3+3)
+  };
+
+  // Composite (weighted)
+  const composite=Math.round(creditScore*0.70 + iScore/20*15 + psychoScore/20*15);
+
+  // Suggested rate
+  let sugRate=composite>=82?18:composite>=75?20:composite>=67?22:composite>=59?24:composite>=50?27:30;
+
+  // Decision
+  let dec,decLabel,decCls,riskCat;
+  if(HD.length>0){dec='decline';decLabel='Declined — Hard Stop';decCls='sh-decline';riskCat='Hard Decline';}
+  else if(composite>=75){dec='approve';decLabel='Approved — Prime';decCls='sh-approve';riskCat='Prime';}
+  else if(composite>=65){dec='approve_c';decLabel='Approved with Conditions';decCls='sh-cond';riskCat='Near Prime';}
+  else if(composite>=52){dec='refer';decLabel='Refer to Credit Committee';decCls='sh-refer';riskCat='Sub-Prime';}
+  else if(composite>=40){dec='refer_s';decLabel='Senior / Deviation Committee';decCls='sh-senior';riskCat='High Risk';}
+  else{dec='decline';decLabel='Declined — Below Threshold';decCls='sh-decline';riskCat='Decline';}
+
+  // Counter offer
+  let ctrAmt=0,ctrEMI=0;
+  if(dec!=='approve'&&dec!=='approve_c'&&HD.length===0){
+    const maxF=net<25000?0.40:0.50;
+    const maxE=effInc*maxF-existEMI;
+    if(maxE>500){const mr=roi/12/100;ctrAmt=Math.floor(maxE*(Math.pow(1+mr,ten)-1)/(mr*Math.pow(1+mr,ten))/5000)*5000;ctrEMI=emi(ctrAmt,roi,ten);}
+  }
+
+  // Deviations
+  const devs=[];
+  if(S.d30==='1')devs.push('DPD 30+ once in last 12m — deviation approval needed');
+  if(S.negFlags.has('settled'))devs.push('Settled account on bureau — committee review');
+  if(S.negFlags.has('rest'))devs.push('Restructured loan — additional documentation');
+  if(foirPost>=50&&foirPost<=55)devs.push(`FOIR ${foirPost.toFixed(1)}% elevated — committee with mitigants`);
+  if(bscore>=600&&bscore<650)devs.push(`Score ${bscore} in watch-list band — senior underwriter review`);
+  if(vin==='6to12')devs.push('Employment vintage 6–12m — 3 months payslips + offer letter');
+  if(psychoScore<10)devs.push('Psychometric score below threshold — field interview recommended');
+  if(iScore<10)devs.push('Intent score below mid-range — enhanced due diligence required');
+
+  // Policy checks
+  const chk=[
+    {r:'Age 21–60',p:age>=21&&age<=60,v:`${age} yrs`,w:false},
+    {r:'PAN verified',p:S.panV!=='pend',v:S.panV==='nsdl'?'NSDL':'Manual',w:false},
+    {r:'Aadhaar eKYC',p:S.ekyc==='yes',v:S.ekyc==='yes'?'Done':'Pending',w:S.ekyc!=='yes'},
+    {r:'Bureau score ≥ 600',p:bscore>=600,v:`${bscore}`,w:bscore>=600&&bscore<700},
+    {r:'No active NPA',p:S.d90!=='active'&&!S.negFlags.has('npa'),v:S.d90==='active'||S.negFlags.has('npa')?'FAIL':'Clean',w:false},
+    {r:'No wilful defaulter',p:!S.negFlags.has('wilful'),v:S.negFlags.has('wilful')?'FAIL':'Clear',w:false},
+    {r:'Net income ≥ ₹12,000',p:net>=12000,v:`₹${net.toLocaleString('en-IN')}`,w:net>=12000&&net<20000},
+    {r:'Post-loan FOIR ≤ 55%',p:foirPost<=55,v:`${foirPost.toFixed(1)}%`,w:foirPost>50&&foirPost<=55},
+    {r:'Loan ≤ ₹5,00,000',p:la<=500000,v:`₹${la.toLocaleString('en-IN')}`,w:false},
+    {r:'Salary credited 4+ of 6m',p:S.sreg!=='lt4',v:S.sreg==='all'?'All 6':'4–5m',w:S.sreg==='4to5'},
+    {r:'EMI bounces ≤ 1 (6m)',p:S.bnc!=='2'&&S.bnc!=='3+',v:S.bnc,w:S.bnc==='1'},
+    {r:'DPD 30+ ≤ 1 (12m)',p:S.d30!=='3+',v:S.d30,w:S.d30==='1'||S.d30==='2'},
+    {r:'DPD 90+ clean (24m)',p:S.d90!=='recent'&&S.d90!=='active',v:S.d90==='none'?'Clean':S.d90,w:S.d90==='old'},
+    {r:'Enquiries ≤ 5 (90d)',p:S.e90!=='69'&&S.e90!=='10+',v:S.e90,w:S.e90==='35'},
+    {r:'NACH/ECS mandate',p:S.nach==='yes',v:S.nach==='yes'?'Set up':'Pending',w:S.nach!=='yes'},
+    {r:'Intent score ≥ 12/20',p:iScore>=12,v:`${iScore}/20`,w:iScore>=8&&iScore<12},
+    {r:'Psychometric ≥ 12/20',p:psychoScore>=12,v:`${psychoScore}/20`,w:psychoScore>=8&&psychoScore<12},
+    {r:'Disposable income > ₹5,000',p:disp>5000,v:`₹${Math.round(disp).toLocaleString('en-IN')}`,w:disp>5000&&disp<10000},
+    {r:'Loan-to-income ≤ 6x',p:lti<=6,v:`${lti.toFixed(1)}x`,w:lti>4&&lti<=6},
+    {r:'Income–BS match ≥ 60%',p:S.imatch!=='lo',v:{hi:'>85%',mid:'60–85%',lo:'<60%'}[S.imatch],w:S.imatch==='mid'},
+  ];
+
+  const procFeeAmt=la*pf/100;
+  const propEMIAdj=emi(la,sugRate,ten);
+  const totalInterest=propEMIAdj*ten-la;
+
+  const pgCols={C:'var(--blue)',FO:'var(--green)',HI:'var(--amber)',RC:'var(--purple)',SC:'var(--teal)'};
+  const pgNames={C:'Conscientiousness',FO:'Future orientation',HI:'Honesty & integrity',RC:'Risk calibration',SC:'Social capital'};
+
+  const rc=document.getElementById('resContent');
+  rc.innerHTML=`
+  <div class="score-hero ${decCls}" style="margin-bottom:12px">
+    <div class="sh-left">
+      <div class="rc">Risk: ${riskCat}</div>
+      <div class="dl">${decLabel}</div>
+      <div class="ds">${fname} ${lname} &bull; Age ${age} &bull; ${V('city')} &bull; ${V('org')||'Applicant'}</div>
+    </div>
+    <div class="sh-center">
+      <div class="sc-ring"><div class="sc-num">${composite}</div><div class="sc-den">/100</div></div>
+      <div class="sc-label">Composite score</div>
+    </div>
+    <div class="sh-right">
+      <div class="mini-score"><div class="ms-label">Credit score (70%)</div><div class="ms-row"><div class="ms-val">${creditScore}</div><div class="ms-bar"><div class="ms-fill" style="width:${creditScore}%"></div></div><span style="font-size:10px;color:rgba(255,255,255,0.55)">/100</span></div></div>
+      <div class="mini-score"><div class="ms-label">Intent score (15%)</div><div class="ms-row"><div class="ms-val">${iScore}</div><div class="ms-bar"><div class="ms-fill" style="width:${iScore/20*100}%"></div></div><span style="font-size:10px;color:rgba(255,255,255,0.55)">/20</span></div></div>
+      <div class="mini-score"><div class="ms-label">Psychometric (15%)</div><div class="ms-row"><div class="ms-val">${psychoScore}</div><div class="ms-bar"><div class="ms-fill" style="width:${psychoScore/20*100}%"></div></div><span style="font-size:10px;color:rgba(255,255,255,0.55)">/20</span></div></div>
+    </div>
+  </div>
+
+  ${HD.length>0?`<div class="hstop"><div class="hstop-t">Hard Stop — Mandatory Decline</div>${HD.map(d=>`<div class="hstop-i">✕ ${d}</div>`).join('')}</div>`:''}
+  ${devs.length>0&&HD.length===0?`<div class="devbox"><div class="devbox-t">Deviations — Committee Escalation Required</div>${devs.map(d=>`<div class="devbox-i">⚡ ${d}</div>`).join('')}</div>`:''}
+
+  ${(dec==='approve'||dec==='approve_c')&&HD.length===0?`
+  <div class="termbox">
+    <div class="termbox-t">Proposed loan terms</div>
+    <div class="tg3">
+      <div class="ti"><div class="tl">Sanctioned amount</div><div class="tv">₹${la.toLocaleString('en-IN')}</div></div>
+      <div class="ti"><div class="tl">Tenure</div><div class="tv">${ten} months</div></div>
+      <div class="ti"><div class="tl">Rate (risk-adjusted)</div><div class="tv">${sugRate}% p.a.</div></div>
+      <div class="ti"><div class="tl">Monthly EMI</div><div class="tv">₹${Math.round(propEMIAdj).toLocaleString('en-IN')}</div></div>
+      <div class="ti"><div class="tl">Processing fee</div><div class="tv sm">₹${Math.round(procFeeAmt).toLocaleString('en-IN')}</div></div>
+      <div class="ti"><div class="tl">Net disbursal</div><div class="tv sm">₹${Math.round(la-procFeeAmt).toLocaleString('en-IN')}</div></div>
+      <div class="ti"><div class="tl">Total interest</div><div class="tv sm">₹${Math.round(totalInterest).toLocaleString('en-IN')}</div></div>
+      <div class="ti"><div class="tl">Total repayment</div><div class="tv sm">₹${Math.round(propEMIAdj*ten).toLocaleString('en-IN')}</div></div>
+      <div class="ti"><div class="tl">Repayment mode</div><div class="tv sm">${V('repm').toUpperCase()}</div></div>
+    </div>
+  </div>`:''}
+
+  ${ctrAmt>5000&&HD.length===0&&dec!=='approve'&&dec!=='approve_c'?`
+  <div class="counterbox">
+    <div style="font-size:12px;font-weight:600;color:var(--amber);margin-bottom:8px">💡 Counter-offer — Max eligible amount</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div><div style="font-size:10px;color:var(--amber)">Counter amount</div><div style="font-size:15px;font-weight:700;font-family:'DM Mono',monospace;color:#6a4000">₹${ctrAmt.toLocaleString('en-IN')}</div></div>
+      <div><div style="font-size:10px;color:var(--amber)">EMI</div><div style="font-size:15px;font-weight:700;font-family:'DM Mono',monospace;color:#6a4000">₹${Math.round(ctrEMI).toLocaleString('en-IN')}/mo</div></div>
+      <div><div style="font-size:10px;color:var(--amber)">Post-loan FOIR</div><div style="font-size:15px;font-weight:700;font-family:'DM Mono',monospace;color:#6a4000">${effInc>0?((existEMI+ctrEMI)/effInc*100).toFixed(1):'—'}%</div></div>
+    </div>
+  </div>`:''}
+
+  <div class="rg2">
+    <div class="rc"><div class="rc-t">Credit scorecard (70%)</div>
+      ${[
+        {n:'A. Bureau & credit quality',s:sA,m:30,c:'bf-b'},
+        {n:'B. Income & cash flow',s:sB,m:25,c:'bf-g'},
+        {n:'C. FOIR & repayment capacity',s:sC,m:20,c:'bf-t'},
+        {n:'D. Employment stability',s:sD,m:15,c:'bf-a'},
+        {n:'E. DPD & derogatory',s:sE,m:10,c:'bf-r'},
+        {n:'F. Applicant profile',s:sF,m:5,c:'bf-p'},
+      ].map(x=>`<div class="sp"><div class="sp-row"><span class="sp-name">${x.n}</span><span class="sp-pts ${x.s/x.m>=0.7?'hi':x.s/x.m>=0.4?'mid':'lo'}">${x.s}/${x.m}</span></div><div class="bt"><div class="bf ${x.c}" style="width:${pct(x.s,x.m)}%"></div></div></div>`).join('')}
+      <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;justify-content:space-between;margin-top:4px"><span style="font-size:12px;font-weight:600">Total credit</span><span style="font-size:16px;font-weight:700;font-family:'DM Mono',monospace">${creditScore}/100</span></div>
+    </div>
+
+    <div class="rc"><div class="rc-t">Key financial metrics</div>
+      <div class="mrow"><span class="mk">Net income</span><span class="mv">₹${net.toLocaleString('en-IN')}/mo</span></div>
+      <div class="mrow"><span class="mk">Effective income</span><span class="mv">₹${Math.round(effInc).toLocaleString('en-IN')}/mo</span></div>
+      <div class="mrow"><span class="mk">Existing EMI</span><span class="mv">₹${Math.round(existEMI).toLocaleString('en-IN')}/mo</span></div>
+      <div class="mrow"><span class="mk">Proposed EMI</span><span class="mv">₹${Math.round(propEMI).toLocaleString('en-IN')}/mo</span></div>
+      <div class="mrow"><span class="mk">FOIR pre-loan</span><span class="mv ${clr(foirPre,40,50)}">${foirPre.toFixed(1)}%</span></div>
+      <div class="mrow"><span class="mk">FOIR post-loan</span><span class="mv ${clr(foirPost,40,50)}">${foirPost.toFixed(1)}%</span></div>
+      <div class="mrow"><span class="mk">Loan-to-income</span><span class="mv ${clr(lti,3,5)}">${lti.toFixed(2)}x</span></div>
+      <div class="mrow"><span class="mk">Monthly disposable</span><span class="mv ${clr(disp,10000,5000)}">₹${Math.round(disp).toLocaleString('en-IN')}</span></div>
+      <div class="mrow"><span class="mk">CIBIL score</span><span class="mv ${clr(bscore,750,675)}">${bscore}</span></div>
+      <div class="mrow"><span class="mk">Suggested rate</span><span class="mv">${sugRate}% p.a.</span></div>
+    </div>
+  </div>
+
+  <div class="rg2">
+    <div class="rc"><div class="rc-t">Intent scorecard (15%) — ${iScore}/20 pts</div>
+      ${[
+        {n:'Loan purpose genuineness',s:parseInt(S.i1)||0,m:3,c:'bf-b'},
+        {n:'Digital payment behaviour',s:parseInt(S.i2)||0,m:3,c:'bf-g'},
+        {n:'Repayment commitment signals',s:rcScore,m:3,c:'bf-t'},
+        {n:'Information transparency',s:parseInt(S.i4)||0,m:2,c:'bf-a'},
+        {n:'Social/professional stability',s:parseInt(S.i5)||0,m:2,c:'bf-p'},
+        {n:'Financial discipline (savings)',s:parseInt(S.i6)||0,m:2,c:'bf-o'},
+        {n:'Responsiveness to lender',s:parseInt(S.i7)||0,m:2,c:'bf-b'},
+        {n:'Lifestyle spend control',s:parseInt(S.i8)||0,m:1,c:'bf-g'},
+        {n:'Prior platform engagement',s:parseInt(S.i9)||0,m:1,c:'bf-t'},
+        {n:'End-use verifiability',s:parseInt(S.i10)||0,m:1,c:'bf-a'},
+      ].map(x=>`<div class="sp"><div class="sp-row"><span class="sp-name" style="font-size:11.5px">${x.n}</span><span class="sp-pts ${x.s/x.m>=0.75?'hi':x.s/x.m>=0.45?'mid':'lo'}">${x.s}/${x.m}</span></div><div class="bt"><div class="bf ${x.c}" style="width:${pct(x.s,x.m)}%"></div></div></div>`).join('')}
+      <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;justify-content:space-between;margin-top:4px"><span style="font-size:12px;font-weight:600">Intent total</span><span style="font-size:16px;font-weight:700;font-family:'DM Mono',monospace">${iScore}/20</span></div>
+    </div>
+
+    <div class="rc"><div class="rc-t">Psychometric assessment (15%) — ${psychoScore}/20 pts</div>
+      ${Object.entries(pgNames).map(([k,nm])=>{const s=Math.round(cScores[k]*5*3);const m=5;return`<div class="sp"><div class="sp-row"><span class="sp-name" style="font-size:11.5px">${nm}</span><span class="sp-pts ${cScores[k]>=0.7?'hi':cScores[k]>=0.4?'mid':'lo'}">${Math.round(cScores[k]*100)}%</span></div><div class="bt"><div class="bf bf-p" style="width:${Math.round(cScores[k]*100)}%"></div></div></div>`;}).join('')}
+      <div class="div" style="margin:8px 0"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div style="background:var(--s2);border-radius:var(--r);padding:8px 10px"><div style="font-size:10px;color:var(--t3);margin-bottom:2px">Raw psychometric</div><div style="font-size:18px;font-weight:700;font-family:'DM Mono',monospace">${rawTotal}/${maxTotal}</div></div>
+        <div style="background:var(--s2);border-radius:var(--r);padding:8px 10px"><div style="font-size:10px;color:var(--t3);margin-bottom:2px">Normalized score</div><div style="font-size:18px;font-weight:700;font-family:'DM Mono',monospace">${psychoScore}/20</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--t3);line-height:1.6">Based on EFL Global psychometric credit methodology. High conscientiousness and future orientation are strongest repayment predictors. Scores &lt;10 trigger enhanced field verification.</div>
+    </div>
+  </div>
+
+  <div class="rg2">
+    <div class="rc"><div class="rc-t">Policy rule engine (${chk.filter(c=>c.p).length}/${chk.length} passed)</div>
+      <div class="condl">${chk.map(c=>`<div class="cond"><div class="cd ${c.p?(c.w?'cd-warn':'cd-pass'):'cd-fail'}"></div><span class="ct2">${c.r}</span><span class="cv">${c.v}</span></div>`).join('')}</div>
+    </div>
+    <div class="rc"><div class="rc-t">Composite scoring model</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+        <div style="background:var(--s2);border-radius:var(--r);padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:var(--t2)">Credit score (70% weight)</span><span style="font-size:14px;font-weight:700;font-family:'DM Mono',monospace">${creditScore} × 0.70 = ${(creditScore*0.70).toFixed(1)}</span></div>
+        <div style="background:var(--s2);border-radius:var(--r);padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:var(--t2)">Intent score (15% weight)</span><span style="font-size:14px;font-weight:700;font-family:'DM Mono',monospace">${iScore}/20 × 15 = ${(iScore/20*15).toFixed(1)}</span></div>
+        <div style="background:var(--s2);border-radius:var(--r);padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:var(--t2)">Psychometric (15% weight)</span><span style="font-size:14px;font-weight:700;font-family:'DM Mono',monospace">${psychoScore}/20 × 15 = ${(psychoScore/20*15).toFixed(1)}</span></div>
+        <div style="background:var(--al);border:1px solid #b0c4e0;border-radius:var(--r);padding:9px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:600;color:var(--accent)">Composite score</span><span style="font-size:18px;font-weight:700;font-family:'DM Mono',monospace;color:var(--accent)">${composite}/100</span></div>
+      </div>
+      <div style="font-size:10px;color:var(--t3);line-height:1.7;margin-bottom:10px">Decision bands: ≥75 Approve (Prime) | 65–74 Approve+Conditions | 52–64 Credit Committee | 40–51 Senior Committee | &lt;40 Decline</div>
+      <div class="rc-t">Psychometric categories</div>
+      ${Object.entries(pgNames).map(([k,nm])=>`<div class="mrow"><span class="mk">${nm}</span><span class="mv">${Math.round(cScores[k]*100)}% <span style="font-size:10px;color:var(--t3)">${cScores[k]>=0.75?'Strong':cScores[k]>=0.5?'Moderate':'Weak'}</span></span></div>`).join('')}
+    </div>
+  </div>
+
+  <div class="cam"><div class="cam-t"><span>Credit Appraisal Memorandum (CAM)</span><span style="font-size:11px;color:var(--t3)">${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</span></div>
+    <div class="cam-s"><div class="cam-sh">1. Applicant & KYC</div><div class="cam-p">${fname} ${lname}, ${age} yrs, ${V('city')}. KYC: ${S.ekyc==='yes'?'Aadhaar eKYC complete':' KYC pending'}. PAN ${S.panV==='nsdl'?'NSDL verified':'manual'}. Video KYC: ${S.vkyc==='yes'?'Done':'Pending'}. Residential stability: ${S.resY==='gt3'?'3+ years':'< 3 years'} at current address.</div></div>
+    <div class="cam-s"><div class="cam-sh">2. Income & employment</div><div class="cam-p">${V('org')||'Employer'} — ${V('desig')||'designation'}. Vintage: ${{'lt3':'<3m','3to6':'3–6m','6to12':'6–12m','12to24':'12–24m','24to60':'2–5y',gt60:'5+y'}[vin]}. Gross: ₹${gross.toLocaleString('en-IN')}/mo, NTH: ₹${net.toLocaleString('en-IN')}/mo. Salary ${S.salm==='bank'?'via bank transfer':'in cash'}. Income–BS match: ${S.imatch==='hi'?'>85% (satisfactory)':S.imatch==='mid'?'60–85% (partial)':'<60% (poor)'}.</div></div>
+    <div class="cam-s"><div class="cam-sh">3. Bureau & credit</div><div class="cam-p">CIBIL ${bscore} (${bscore>=750?'Good':bscore>=700?'Fair':bscore>=650?'Marginal':'Weak'}). History age: ${{'nh':'NTC','lt12':'<12m','1to3':'1–3y',gt3:'3+y'}[S.hage]}. DPD 30+: ${S.d30}, DPD 60+: ${S.d60}, NPA: ${S.d90==='none'?'Clean':S.d90}. Enquiries 90d: ${S.e90}. ${S.negFlags.size>0?'Flags: '+[...S.negFlags].join(', '):'No negative flags.'}</div></div>
+    <div class="cam-s"><div class="cam-sh">4. FOIR analysis</div>
+      <table class="cam-tbl"><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td>Net take-home</td><td>₹${net.toLocaleString('en-IN')}/mo</td></tr>
+        <tr><td>Effective income</td><td>₹${Math.round(effInc).toLocaleString('en-IN')}/mo</td></tr>
+        <tr><td>Existing EMI</td><td>₹${Math.round(existEMI).toLocaleString('en-IN')}/mo</td></tr>
+        <tr><td>Proposed EMI</td><td>₹${Math.round(propEMI).toLocaleString('en-IN')}/mo</td></tr>
+        <tr><td>FOIR (post-loan)</td><td>${foirPost.toFixed(1)}%</td></tr>
+        <tr><td>LTI ratio</td><td>${lti.toFixed(2)}x</td></tr>
+      </table>
+    </div>
+    <div class="cam-s"><div class="cam-sh">5. Intent assessment</div><div class="cam-p">Intent score: ${iScore}/20 (${iScore>=16?'Strong':iScore>=12?'Moderate':iScore>=8?'Below average':'Weak'} repayment willingness). Digital engagement: ${S.i2==='3'?'high':S.i2==='2'?'moderate':'low'}. Repayment commitment items accepted: ${S.rcItems.size}. Transparency: ${S.i4==='2'?'fully consistent':S.i4==='1'?'minor discrepancies':'material inconsistencies'}. Savings behaviour: ${S.i6==='2'?'regular SIP/RD/FD':S.i6==='1'?'occasional':'none'}.</div></div>
+    <div class="cam-s"><div class="cam-sh">6. Psychometric profile</div><div class="cam-p">Psychometric score: ${psychoScore}/20 (${psychoScore>=16?'Strong':psychoScore>=12?'Moderate':'Below average'} behavioural profile). Conscientiousness: ${Math.round(cScores.C*100)}%. Future orientation: ${Math.round(cScores.FO*100)}%. Honesty/integrity: ${Math.round(cScores.HI*100)}%. Risk calibration: ${Math.round(cScores.RC*100)}%. Social capital: ${Math.round(cScores.SC*100)}%. ${psychoScore<10?'Recommend field interview before sanction.':psychoScore>=16?'Excellent behavioural profile — no red flags.':'Moderate profile — standard verification sufficient.'}</div></div>
+    <div class="cam-s"><div class="cam-sh">7. Recommendation</div><div class="cam-p"><strong>Composite score: ${composite}/100 | Category: ${riskCat} | Decision: ${decLabel}</strong>. ${HD.length>0?`Hard decline triggered. Reason: ${HD[0]}.`:dec==='approve'?`Application meets all credit, intent and psychometric thresholds. Proceed to sanction. Risk-adjusted rate: ${sugRate}% p.a.`:dec==='approve_c'?`Approved with conditions. Rate: ${sugRate}% p.a. ${devs.length>0?devs.length+' deviation(s) require sign-off.':'Standard documentation required.'}`:dec==='refer'?`Score ${composite} in refer band. ${devs.length} deviation(s). Submit to credit committee with full CAM.`:`Score ${composite} — senior committee review required. Strong mitigants must be documented.`}</div></div>
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:10px;color:var(--t3);line-height:1.6">Confidential — internal credit decisioning only. Psychometric data governed by applicant consent obtained at onboarding. Automated model output requires human review and sign-off by licensed credit officer per RBI NBFC-ICC 2016.</div>
+  </div>`;
+
+  showPg(7);
+}
+</script>
+</body>
+</html>
